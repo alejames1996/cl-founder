@@ -1,68 +1,245 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CL FOUNDER</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;
- background:#101827;
- color:white;
- font-family:Arial,sans-serif;
- text-align:center;
-}
-header{
- background:#17243a;
- padding:22px;
- color:#55d6a5;
- font-size:26px;
- font-weight:bold;
-}
-main{padding:65px 20px}
-h1{font-size:36px}
-p{color:#c5cedb;line-height:1.7}
-.price{
- color:#55d6a5;
- font-size:30px;
- font-weight:bold;
- margin:28px 0;
-}
-button{
- background:#55d6a5;
- color:#102018;
- border:0;
- border-radius:9px;
- padding:15px 24px;
- margin:8px;
- font-weight:bold;
- font-size:16px;
-}
-footer{padding:25px;color:#9ba9bc}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CL FOUNDER</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #123b70;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+    main {
+      max-width: 430px;
+      margin: 35px auto;
+      padding: 24px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px #0001;
+    }
+    h2 { text-align: center; }
+    input, button, select {
+      width: 100%;
+      padding: 13px;
+      margin: 9px 0;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    input, select { border: 1px solid #cbd5e1; }
+    button {
+      background: #123b70;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    button.secondary { background: #64748b; }
+    .hidden { display: none; }
+    #message { text-align: center; line-height: 1.5; }
+    #recaptcha-container { margin: 12px 0; }
+  </style>
 </head>
 <body>
-<header>CL FOUNDER</header>
+
+<header>
+  <h1>CL FOUNDER</h1>
+  <p>Connect With The World</p>
+</header>
+
 <main>
-<h1>Connect With The World</h1>
-<p>
-Welcome to CL FOUNDER, a global social
-network where people meet, connect,
-share experiences and build friendships.
-</p>
-<div class="price">₦10,000 / Month</div>
-<p>Join our worldwide community today.</p>
-<button onclick="alert('Registration coming soon!')">
-Create Account
-</button>
-<button onclick="alert('Login coming soon!')">
-Log In
-</button>
+  <section id="authSection">
+    <h2>Welcome to CL FOUNDER</h2>
+    <p>Create an account or log in.</p>
+
+    <select id="method">
+      <option value="email">Email verification</option>
+      <option value="phone">Phone / SMS verification</option>
+    </select>
+
+    <input id="name" placeholder="Your full name">
+    <input id="email" type="email" placeholder="Email address">
+    <input id="phone" type="tel" placeholder="Phone number with country code">
+    <input id="password" type="password" placeholder="Password">
+
+    <button id="registerBtn">Create Account</button>
+    <button id="loginBtn" class="secondary">Log In</button>
+    <button id="resetBtn" class="secondary">Forgot Password?</button>
+
+    <div id="recaptcha-container"></div>
+    <input id="otp" class="hidden" placeholder="Enter SMS verification code">
+    <button id="verifyBtn" class="hidden">Verify Phone Number</button>
+    <p id="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <h2>Welcome to CL FOUNDER!</h2>
+    <p id="welcome"></p>
+    <p>Your account is connected.</p>
+    <button id="logoutBtn">Log Out</button>
+  </section>
 </main>
-<footer>
-© 2026 CL FOUNDER. All rights reserved.
-</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBF6O7ajayLG044yZWindLtRNYAdeJeJfY",
+  authDomain: "cl-founder.firebaseapp.com",
+  projectId: "cl-founder",
+  storageBucket: "cl-founder.firebasestorage.app",
+  messagingSenderId: "721944620208",
+  appId: "1:721944620208:web:983f083254b7d4bf5c5f75",
+  measurementId: "G-560C2S8K5T"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+const el = id => document.getElementById(id);
+const message = text => el("message").textContent = text;
+
+let confirmationResult = null;
+let recaptchaVerifier = null;
+
+function selectedMethod() {
+  return el("method").value;
+}
+
+function showPhoneFields() {
+  const phone = selectedMethod() === "phone";
+  el("phone").style.display = phone ? "block" : "none";
+  el("email").style.display = phone ? "none" : "block";
+  el("password").style.display = phone ? "none" : "block";
+}
+
+el("method").addEventListener("change", showPhoneFields);
+showPhoneFields();
+
+function setupRecaptcha() {
+  if (recaptchaVerifier) return;
+  recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
+    "recaptcha-container",
+    { size: "normal" }
+  );
+  recaptchaVerifier.render();
+}
+
+el("registerBtn").onclick = async () => {
+  try {
+    const name = el("name").value.trim();
+
+    if (!name) return message("Please enter your full name.");
+
+    if (selectedMethod() === "email") {
+      const email = el("email").value.trim();
+      const password = el("password").value;
+
+      const result = await auth.createUserWithEmailAndPassword(email, password);
+      await result.user.updateProfile({ displayName: name });
+      await result.user.sendEmailVerification();
+
+      message("Account created! Check your email and click the verification link.");
+    } else {
+      const phone = el("phone").value.trim();
+      if (!phone.startsWith("+")) {
+        return message("Enter your phone number with country code, e.g. +234...");
+      }
+
+      setupRecaptcha();
+      confirmationResult = await auth.signInWithPhoneNumber(
+        phone, recaptchaVerifier
+      );
+
+      el("otp").classList.remove("hidden");
+      el("verifyBtn").classList.remove("hidden");
+      message("SMS code sent. Enter the code to verify your phone.");
+    }
+  } catch (error) {
+    message(error.message);
+  }
+};
+
+el("verifyBtn").onclick = async () => {
+  try {
+    if (!confirmationResult) return message("Request an SMS code first.");
+
+    const result = await confirmationResult.confirm(el("otp").value.trim());
+    const name = el("name").value.trim();
+
+    if (name) await result.user.updateProfile({ displayName: name });
+
+    message("Phone verified! Your account is ready.");
+  } catch (error) {
+    message(error.message);
+  }
+};
+
+el("loginBtn").onclick = async () => {
+  try {
+    if (selectedMethod() === "email") {
+      const result = await auth.signInWithEmailAndPassword(
+        el("email").value.trim(),
+        el("password").value
+      );
+
+      if (!result.user.emailVerified) {
+        await auth.signOut();
+        return message("Please verify your email before logging in.");
+      }
+    } else {
+      const phone = el("phone").value.trim();
+      if (!phone.startsWith("+")) {
+        return message("Enter your phone number with country code.");
+      }
+
+      setupRecaptcha();
+      confirmationResult = await auth.signInWithPhoneNumber(
+        phone, recaptchaVerifier
+      );
+
+      el("otp").classList.remove("hidden");
+      el("verifyBtn").classList.remove("hidden");
+      message("Enter the SMS code to log in or create your phone account.");
+    }
+  } catch (error) {
+    message(error.message);
+  }
+};
+
+el("resetBtn").onclick = async () => {
+  try {
+    await auth.sendPasswordResetEmail(el("email").value.trim());
+    message("Password reset link sent to your email.");
+  } catch (error) {
+    message(error.message);
+  }
+};
+
+el("logoutBtn").onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(user => {
+  if (user && user.emailVerified || user && user.phoneNumber) {
+    el("authSection").classList.add("hidden");
+    el("dashboard").classList.remove("hidden");
+    el("welcome").textContent =
+      "Hello, " + (user.displayName || user.email || user.phoneNumber);
+  } else {
+    el("authSection").classList.remove("hidden");
+    el("dashboard").classList.add("hidden");
+  }
+});
+</script>
+
 </body>
 </html>
