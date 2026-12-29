@@ -1,0 +1,50 @@
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Main navigation
+  const navButtons = document.querySelectorAll("[data-page]");
+
+  navButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const pageName = button.dataset.page;
+
+      document.querySelectorAll(".page").forEach((page) => {
+        page.classList.add("hidden");
+      });
+
+      const selectedPage = document.getElementById(pageName + "Page");
+
+      if (selectedPage) {
+        selectedPage.classList.remove("hidden");
+      }
+
+      navButtons.forEach((item) => {
+        item.classList.remove("active");
+      });
+
+      button.classList.add("active");
+    });
+  });
+
+  // Display a welcome message
+  if (typeof auth !== "undefined") {
+    auth.onAuthStateChanged((user) => {
+      const currentUser = document.getElementById("currentUser");
+
+      if (currentUser && user) {
+        currentUser.textContent =
+          user.displayName || user.email || user.phoneNumber || "Member";
+      }
+    });
+  }
+
+  // Safe placeholder for sections still being developed
+  const comingSoonButtons = document.querySelectorAll("[data-coming-soon]");
+
+  comingSoonButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      alert("This CL FOUNDER feature is coming soon.");
+    });
+  });
+
+  console.log("CL FOUNDER app is ready.");
+});
