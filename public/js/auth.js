@@ -242,3 +242,18 @@ auth.onAuthStateChanged((user) => {
     dashboardSection?.classList.add("hidden");
   }
 });
+async function resendVerificationEmail() {
+  const user = auth.currentUser;
+
+  if (!user) {
+    showAuthMessage("Please log in first.", true);
+    return;
+  }
+
+  try {
+    await user.sendEmailVerification();
+    showAuthMessage("Verification email sent again. Check your inbox and spam folder.");
+  } catch (error) {
+    showAuthMessage(error.message, true);
+  }
+}
